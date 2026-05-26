@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SGTM – Gradins</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://developer.api.autodesk.com/modelderivative/v2/viewers/7.*/style.min.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ═══════════════ SIDEBAR ═══════════════ -->
+<div class="sidebar">
+  <div class="logo">
+    <svg viewBox="0 0 96 72" fill="none" width="48" height="36" style="margin-bottom:4px">
+      <polygon points="48,2 70,36 26,36" fill="#ffa017"/>
+      <text x="1" y="68" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="25" fill="white" letter-spacing="1.5">SGTM</text>
+    </svg>
+    <span>Suivi Avancement</span>
+    <span class="logo-mod">Gradins</span>
+  </div>
+
+  <div class="sb-proj">
+    Grand Stade Hassan II<br>Province de Benslimane
+  </div>
+
+  <div class="sb-spacer"></div>
+
+  <div class="sb-legend">
+    <p>Légende</p>
+    <div class="legend-row"><span class="dot dot-green"></span>Posé</div>
+    <div class="legend-row"><span class="dot dot-blue"></span>Coulé</div>
+    <div class="legend-row"><span class="dot dot-orange"></span>Ferraillé</div>
+  </div>
+
+  <button class="btn-pdf" onclick="window.print()">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+      <polyline points="7 10 12 15 17 10"/>
+      <line x1="12" y1="15" x2="12" y2="3"/>
+    </svg>
+    Exporter PDF
+  </button>
+</div>
+
+<!-- ═══════════════ MAIN ═══════════════ -->
+<div class="main">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="tp-proj"><span class="tp-label">PROJET</span> Travaux de construction du Grand Stade Hassan II — Province de Benslimane</div>
+      <div class="tp-lot"><span class="tp-label">LOT</span> Gradins — LT / MT / UT</div>
+    </div>
+    <div class="topbar-center">Tableau de bord de suivi des Gradins</div>
+    <div class="topbar-right">
+      <span id="accStatus" class="acc-pill acc-off" onclick="window.location.href='/api/auth/login'">
+        <span class="acc-dot-pill"></span>
+        <span id="accLabel">Se connecter</span>
+      </span>
+      <button class="btn-top danger" id="btnDeconnect" style="display:none" onclick="window.location.href='/api/auth/logout'">↩ Déconnexion</button>
+      <button class="btn-top" onclick="resetFilters()">↺ Réinitialiser</button>
+      <span class="date-chip" id="currentDate">—</span>
+    </div>
+  </div>
+
+  <!-- FILTRES -->
+  <div class="filtres">
+    <span class="filtres-label">▼ FILTRES</span>
+
+    <!-- Bloc -->
+    <div class="f-dropdown" id="ddBloc">
+      <button class="flt-btn" onclick="toggleDropdown('ddBloc')">
+        Bloc <span class="f-badge" id="badgeBloc"></span>
+      </button>
+      <div class="f-menu" id="menuBloc"></div>
+    </div>
+
+    <!-- Zone -->
+    <div class="f-dropdown" id="ddZone">
+      <button class="flt-btn" onclick="toggleDropdown('ddZone')">
+        Zone <span class="f-badge" id="badgeZone"></span>
+      </button>
+      <div class="f-menu" id="menuZone"></div>
+    </div>
+
+    <!-- Niveau -->
+    <div class="f-niv-group">
+      <span class="f-niv-label">NIV.</span>
+      <button class="btn-niv" data-niv="LT" onclick="toggleNiveau('LT')">LT</button>
+      <button class="btn-niv" data-niv="MT" onclick="toggleNiveau('MT')">MT</button>
+      <button class="btn-niv" data-niv="UT" onclick="toggleNiveau('UT')">UT</button>
+      <span class="f-badge" id="badgeNiveau" style="margin-left:2px"></span>
+    </div>
+
+    <!-- État -->
+    <div class="f-dropdown" id="ddEtat">
+      <button class="flt-btn" onclick="toggleDropdown('ddEtat')">
+        État <span class="f-badge" id="badgeEtat"></span>
+      </button>
+      <div class="f-menu" id="menuEtat">
+        <label class="f-item f-item-all"><input type="checkbox" class="cb-selectall" onchange="selectAll('menuEtat')"> Tout sélectionner</label>
+        <div class="f-divider"></div>
+        <label class="f-item"><input type="checkbox" value="POSE"      onchange="syncSelectAll('menuEtat')"><span class="etat-dot" style="background:#2ecc71"></span>Posé</label>
+        <label class="f-item"><input type="checkbox" value="COULE"     onchange="syncSelectAll('menuEtat')"><span class="etat-dot" style="background:#3498db"></span>Coulé</label>
+        <label class="f-item"><input type="checkbox" value="FERRAILLE" onchange="syncSelectAll('menuEtat')"><span class="etat-dot" style="background:#ffa017"></span>Ferraillé</label>
+      </div>
+    </div>
+
+    <button class="flt-reset" onclick="resetFilters()">↺ Réinitialiser</button>
+    <span class="flt-count" id="elementCount">— éléments</span>
+  </div>
+
+  <!-- ══ STATS ROW (4 cartes) ══ -->
+  <div class="stats-row">
+
+    <!-- Carte 1 : 3 jauges empilées — Posé · Coulé · Ferraillé -->
+    <div class="card">
+      <div class="card-h">Avancement Global</div>
+      <div class="card-b triple-gauge-b">
+
+        <!-- Jauge 1 : Posé -->
+        <div class="tg-item">
+          <div class="tg-title tg-title-pose">Gradins Posés</div>
+          <div class="tg-wrap">
+            <canvas id="chartGaugePose"></canvas>
+            <div class="tg-ov">
+              <div class="tg-val tg-val-pose" id="kpiPose">—</div>
+            </div>
+          </div>
+          <div class="tg-range">
+            <span>0</span>
+            <span class="tg-pct tg-pct-pose" id="kpiPct">—%</span>
+            <span id="kpiTotal">—</span>
+          </div>
+        </div>
+
+        <div class="tg-sep"></div>
+
+        <!-- Jauge 2 : Coulé — demi-cercle -->
+        <div class="tg-item">
+          <div class="tg-title tg-title-coule">Coulés</div>
+          <div class="tg-wrap">
+            <canvas id="chartGaugeCoule"></canvas>
+            <div class="tg-ov">
+              <div class="tg-val tg-val-coule" id="kpiCoulage">—</div>
+            </div>
+          </div>
+          <div class="tg-range">
+            <span>0</span>
+            <span class="tg-pct tg-pct-coule" id="kpiPctCoule">—%</span>
+            <span id="kpiTotalCoule">—</span>
+          </div>
+        </div>
+
+        <div class="tg-sep"></div>
+
+        <!-- Jauge 3 : Ferraillé — demi-cercle -->
+        <div class="tg-item">
+          <div class="tg-title tg-title-ferr">Ferraillés</div>
+          <div class="tg-wrap">
+            <canvas id="chartGaugeFerr"></canvas>
+            <div class="tg-ov">
+              <div class="tg-val tg-val-ferr" id="kpiFerr">—</div>
+            </div>
+          </div>
+          <div class="tg-range">
+            <span>0</span>
+            <span class="tg-pct tg-pct-ferr" id="kpiPctFerr">—%</span>
+            <span id="kpiTotalFerr">—</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Carte 2 : Par Niveau -->
+    <div class="card">
+      <div class="card-h">Avancement par Niveau</div>
+      <div class="card-b" style="padding:8px">
+        <div class="chart-box"><canvas id="chartBarNiveau"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Carte 3 : Par Bloc -->
+    <div class="card">
+      <div class="card-h">Avancement par Bloc</div>
+      <div class="card-b" style="padding:8px">
+        <div class="chart-box"><canvas id="chartBarBloc"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Carte 4 : Posés par Zone (YE) — ring + total + légende -->
+    <div class="card">
+      <div class="card-h">Posés par Zone (YE)</div>
+      <div class="card-b donut-card-b">
+        <div class="donut-total-wrap">
+          <div class="donut-total-lbl">TOTAL</div>
+          <div class="donut-total-num" id="kpiTotal2">—</div>
+          <div class="donut-total-sub">gradins</div>
+        </div>
+        <div class="donut-ring-wrap">
+          <canvas id="chartDonutYEZone"></canvas>
+        </div>
+        <div id="donutLegend" class="donut-legend"></div>
+      </div>
+    </div>
+
+  </div><!-- /stats-row -->
+
+  <!-- ══ SECTION BASSE : Tableau + Maquette ══ -->
+  <div class="content">
+
+    <!-- Tableau Avancement (gauche) -->
+    <div class="lcol">
+
+      <!-- Panneau détail (apparaît au clic) -->
+      <div class="detail-panel" id="detailPanel" style="display:none">
+        <div class="detail-title" id="detailTitle">—</div>
+        <div class="detail-stats">
+          <div class="detail-item green">
+            <span class="detail-dot" style="background:#2ecc71"></span>
+            <span class="detail-lbl">Posé</span>
+            <span class="detail-val" id="detailPose">—</span>
+          </div>
+          <div class="detail-item blue">
+            <span class="detail-dot" style="background:#3498db"></span>
+            <span class="detail-lbl">Coulé</span>
+            <span class="detail-val" id="detailCoule">—</span>
+          </div>
+          <div class="detail-item orange">
+            <span class="detail-dot" style="background:#ffa017"></span>
+            <span class="detail-lbl">Ferraillé</span>
+            <span class="detail-val" id="detailFerr">—</span>
+          </div>
+          <button class="detail-close" onclick="closeDetail()">✕</button>
+        </div>
+      </div>
+
+
+      <div class="tbl-card">
+        <div class="tbl-head">
+          <span class="tbl-head-title">Avancement par Niveau</span>
+          <input class="tbl-search" id="tblSearch" type="text" placeholder="Filtrer..." oninput="filterTable()">
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Niveau</th>
+              <th>Total</th>
+              <th class="th-pose">Posé</th>
+              <th class="th-coule">Coulé</th>
+              <th class="th-ferr">Ferr.</th>
+              <th>%</th>
+            </tr>
+          </thead>
+          <tbody id="tablePoseBody"></tbody>
+          <tfoot id="tablePoseFoot"></tfoot>
+        </table>
+      </div>
+    </div>
+
+    <!-- Maquette 3D (droite, grande) -->
+    <div class="rcol">
+      <div class="viewer-header">
+        <span class="viewer-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ffa017" stroke-width="2" style="vertical-align:middle">
+            <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/>
+          </svg>
+          MAQUETTE 3D — GRADINS
+        </span>
+        <div class="viewer-controls">
+          <button class="v-btn v-btn-orange" onclick="updateViewerHighlight()">⊙ Couleurs statut</button>
+          <button class="v-btn v-btn-green"  onclick="resetViewerHighlight()">✓ Vue complète</button>
+          <button class="v-btn" id="btnHome" title="Recentrer">⌂</button>
+          <button class="v-btn" id="btnFullscreen" title="Plein écran">⛶</button>
+        </div>
+      </div>
+
+      <div id="viewer3d"></div>
+
+      <div id="viewerPlaceholder" class="viewer-ph">
+        <div class="viewer-ph-inner">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#ffa017" stroke-width="1.5">
+            <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/>
+          </svg>
+          <p id="viewerMsg">Chargement…</p>
+          <div class="ph-bar"><div class="ph-fill"></div></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+
+  <!-- Table 2 cachée (impression) -->
+  <div style="display:none">
+    <table><tbody id="tableSousTypeBody"></tbody><tfoot id="tableSousTypeFoot"></tfoot></table>
+  </div>
+
+</div><!-- /main -->
+
+<script>
+document.addEventListener('click', e => {
+  if (!e.target.closest('.f-dropdown')) {
+    document.querySelectorAll('.f-menu.open').forEach(m => m.classList.remove('open'));
+    document.querySelectorAll('.f-dropdown.active').forEach(d => d.classList.remove('active'));
+  }
+});
+</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://developer.api.autodesk.com/modelderivative/v2/viewers/7.*/viewer3D.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
